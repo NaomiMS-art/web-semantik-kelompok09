@@ -1,22 +1,23 @@
+@prefix ex: <https://contoh.github.io/web-semantik/251402001/kampus#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#Lecturer> rdfs:subClassOf foaf:Person .
+ex:Lecturer rdfs:subClassOf foaf:Person .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#basis_data> a <https://contoh.github.io/web-semantik/251402001/kampus#MataKuliah> .
+ex:basis_data a ex:MataKuliah .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#budi> a foaf:Person,
-        <https://contoh.github.io/web-semantik/251402001/kampus#Pegawai> .
+ex:budi a foaf:Person,
+        ex:Pegawai .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#ida> a foaf:Person,
-        <https://contoh.github.io/web-semantik/251402001/kampus#Pegawai> .
+ex:ida a foaf:Person,
+        ex:Pegawai .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#kecerdasan_buatan> a <https://contoh.github.io/web-semantik/251402001/kampus#MataKuliah> .
+ex:kecerdasan_buatan a ex:MataKuliah .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#pemrograman_web> a <https://contoh.github.io/web-semantik/251402001/kampus#MataKuliah> .
+ex:pemrograman_web a ex:MataKuliah .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#siti> a foaf:Person,
-        <https://contoh.github.io/web-semantik/251402001/kampus#Pegawai> .
+ex:siti a foaf:Person,
+        ex:Pegawai .
 
-<https://contoh.github.io/web-semantik/251402001/kampus#web_semantik> a <https://contoh.github.io/web-semantik/251402001/kampus#MataKuliah> .
+ex:web_semantik a ex:MataKuliah .
 

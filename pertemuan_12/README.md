@@ -47,58 +47,72 @@ Perbedaan hasil antara tebakan dan hasil mesin dapat terjadi karena aturan yang 
 
 ## Langkah 3 – Reasoner pada Graf Kampus
 
-Pada langkah ini, Reasoner diterapkan pada graf kampus untuk menghasilkan triple baru berdasarkan hubungan dan aturan yang telah didefinisikan dalam ontologi.
+Reasoner RDFS (`owlrl`) dijalankan pada graf kampus asserted dari Pertemuan 9. Closure dihitung pada **salinan** graf, lalu triple turunan disimpan di berkas tersendiri sehingga graf asserted tetap utuh.
 
-### Sumber Data
+- **Berkas sumber dan IRI dasar graf:** `../pertemuan-09/kampus_usu_v2.ttl`, IRI `https://contoh.github.io/web-semantik/251402001/kampus#`. Kelas dosen `ex:Lecturer`, properti mengajar `ex:mengajar`. Profil RDFS (`RDFS_Semantics`), diuji dengan rdflib 7.6.0 dan owlrl 7.6.2.
+- **Asserted / closure / inferred / bermakna:** 45 / 116 / 71 / 11
+- **Triple di v4 yang tidak ada di asserted:** 6, sama dengan angka *Triple turunan baru: 6* dari Langkah 3 Pertemuan 11.
+- **Turunan yang muncul karena domain dan range `ex:mengajar`:** 4 triple dari range (rdfs3): `ex:basis_data`, `ex:kecerdasan_buatan`, `ex:pemrograman_web`, dan `ex:web_semantik` masing-masing `a ex:MataKuliah`. Keempatnya tidak ada di v4. Domain (rdfs2) tidak menghasilkan triple baru karena `budi`, `ida`, dan `siti` sudah ditulis sebagai `ex:Lecturer`.
+- **Bila menambah dosen baru:** tulis fakta dosen itu di berkas sumber asserted, jangan di `kampus_usu_inferred.ttl`, lalu jalankan ulang `reasoner_lokal.py`. Rinciannya ada di bawah.
 
-- **Berkas sumber:** `[Isi nama berkas sumber]`.
-- **IRI dasar graf:** `[Isi IRI dasar graf]`.
-- **Profil Reasoner:** `[Isi profil yang digunakan]`.
+![Output reasoner_lokal.py](screenshots/output-lokal.png)
 
-### Hasil Inferensi
+### Dari Mana Angka 45, 116, 71, dan 11?
 
-| Jenis data | Jumlah |
+| Bagian | Jumlah | Keterangan |
+|---|---:|---|
+| Asserted | 45 | 41 triple `kampus_usu_v2.ttl` + 4 triple skema kecil (`Lecturer ⊑ Pegawai`, `Pegawai ⊑ foaf:Person`, domain dan range `ex:mengajar`) |
+| Closure | 116 | asserted + seluruh hasil `DeductiveClosure(RDFS_Semantics)` |
+| Inferred | 71 | `closure - asserted` |
+| ↳ dibuang: tipe umum | 49 | objeknya `rdfs:Resource` atau `rdf:Property` |
+| ↳ dibuang: refleksif | 11 | subjek sama dengan objek, misalnya `ex:Pegawai rdfs:subClassOf ex:Pegawai` |
+| ↳ **bermakna** | **11** | disimpan ke `kampus_usu_inferred.ttl` |
+
+### Sebelas Triple Turunan Bermakna
+
+| # | Triple turunan | Aturan | Premis |
+|---|---|---|---|
+| 1 | `ex:Lecturer rdfs:subClassOf foaf:Person` | rdfs11 | `ex:Lecturer rdfs:subClassOf ex:Pegawai` + `ex:Pegawai rdfs:subClassOf foaf:Person` |
+| 2–4 | `ex:budi`, `ex:ida`, `ex:siti` `a ex:Pegawai` | rdfs9 | `ex:Lecturer rdfs:subClassOf ex:Pegawai` + `?d a ex:Lecturer` |
+| 5–7 | `ex:budi`, `ex:ida`, `ex:siti` `a foaf:Person` | rdfs9 | `ex:Pegawai rdfs:subClassOf foaf:Person` + `?d a ex:Pegawai` (#2–4) |
+| 8–11 | `ex:basis_data`, `ex:kecerdasan_buatan`, `ex:pemrograman_web`, `ex:web_semantik` `a ex:MataKuliah` | rdfs3 | `ex:mengajar rdfs:range ex:MataKuliah` + `?d ex:mengajar ?mk` |
+
+Triple #5–7 baru bisa diturunkan pada putaran kedua karena premisnya adalah hasil putaran pertama (#2–4). Program juga mencetak rincian ini per aturan, seperti terlihat pada screenshot.
+
+### Perbandingan dengan `kampus_usu_v4.ttl`
+
+Pada percobaan pertama, program mencetak **49** triple di v4 yang tidak ada di asserted, bukan 6. Penyebabnya bukan isi graf, melainkan IRI. `kampus_usu_v2.ttl` di Pertemuan 9 memakai prefix `.../251402001/kampus#`, sedangkan `kampus_usu_v4.ttl` dibuat di Pertemuan 11 dengan prefix `.../251402107/kampus#`. Bagi RDF, `ex:budi` dengan dua IRI itu adalah dua individu yang berbeda, sehingga hampir semua triple v4 dianggap baru.
+
+Bagian 4 di `reasoner_lokal.py` kini membaca prefix `ex:` milik v4. Bila berbeda dari `BASE`, IRI v4 disamakan dulu ke `BASE` sebelum dibandingkan. Hasilnya:
+
+| Pemeriksaan | Hasil |
 |---|---:|
-| Triple ditegaskan (*asserted*) | `[Isi jumlah]` |
-| Triple hasil penutupan (*closure*) | `[Isi jumlah]` |
-| Triple disimpulkan (*inferred*) | `[Isi jumlah]` |
-| Triple bermakna/unik | `[Isi jumlah]` |
+| Triple di v4 yang tidak ada di asserted | 6 |
+| ...yang juga ditemukan reasoner | 6 dari 6 |
+| Turunan reasoner yang tidak ada di v4 | 5 |
 
-### Triple Hasil Inferensi
+Keenam triple turunan v4 (`budi`, `ida`, `siti` sebagai `ex:Pegawai` dan `foaf:Person`) semuanya ditemukan ulang oleh reasoner. Reasoner menemukan 5 triple tambahan yang tidak ada di v4: satu `ex:Lecturer rdfs:subClassOf foaf:Person` (rdfs11) dan empat `ex:MataKuliah` dari range. Query `CONSTRUCT { ?x a ?super } WHERE { ?x a/rdfs:subClassOf+ ?super }` di Pertemuan 11 hanya menelusuri satu aturan, yaitu subkelas. Reasoner menerapkan seluruh aturan RDFS, termasuk domain dan range.
 
-- **Triple pada v4 yang tidak terdapat dalam graf ditegaskan:** `[Isi triple hasil perbandingan]`.
+### Pengaruh Domain dan Range `ex:mengajar`
 
-### Pengaruh Domain dan Range pada `ex:mengajar`
+- **Range (rdfs3) menambah informasi baru.** Empat mata kuliah menjadi `ex:MataKuliah`. Yang paling terasa adalah `ex:kecerdasan_buatan`: di graf asserted, individu ini sama sekali tidak punya tipe (hanya punya `foaf:name`). Setelah reasoning, ia bertipe `ex:MataKuliah` semata-mata karena diajar oleh `ex:ida`.
+- **Domain (rdfs2) tetap bekerja, tetapi hasilnya tidak baru.** Reasoner menurunkan `budi`, `ida`, dan `siti` sebagai `ex:Lecturer`. Triple itu sudah ditulis di asserted, sehingga hilang saat `closure - asserted` dihitung. Domain baru terasa bila ada dosen yang hanya ditulis lewat `ex:mengajar` (lihat uji di bawah).
+- **Temuan:** data memakai kelas `ex:Course`, sedangkan skema memakai `ex:MataKuliah`. Hasilnya, `?x a ex:Course` menjawab 3 baris, sedangkan `?x a ex:MataKuliah` menjawab 4 baris. Reasoner tidak menebak dari nama kelas bahwa keduanya sama. Bila maknanya memang sama, hubungan itu harus ditulis, misalnya `ex:Course rdfs:subClassOf ex:MataKuliah` dan sebaliknya.
 
-Domain dan range merupakan aturan yang digunakan untuk menyimpulkan tipe subjek dan objek dari suatu properti.
+### Bila Besok Menambah Satu Dosen Baru
 
-Misalnya, apabila didefinisikan:
+1. Tulis fakta dosen baru **hanya di berkas sumber asserted** yang dibaca `SUMBER`, yaitu `kampus_usu_v2.ttl`. Jangan menulis di `kampus_usu_v5.ttl` selama `SUMBER` masih menunjuk v2, karena v5 ditimpa setiap kali program dijalankan. Bila v5 ingin dijadikan sumber kebenaran, ganti `SUMBER` ke `kampus_usu_v5.ttl` terlebih dahulu.
+2. Cukup tulis fakta minimal. Tipe `ex:Lecturer`, `ex:Pegawai`, dan `foaf:Person` akan diturunkan reasoner.
+3. Jangan menyunting `kampus_usu_inferred.ttl` dengan tangan. Jalankan ulang `python reasoner_lokal.py` agar berkas itu dibuat ulang dari closure terbaru.
 
-```turtle
-ex:mengajar rdfs:domain ex:Dosen ;
-             rdfs:range ex:MataKuliah .
-```
+Uji coba pada salinan repo dengan menambah satu triple `ex:rina ex:mengajar ex:jaringan_komputer .`:
 
-Kemudian terdapat triple:
+| Keadaan | Asserted | Closure | Bermakna | `?x a foaf:Person` |
+|---|---:|---:|---:|---:|
+| Closure lama (belum dijalankan ulang) | 46 | 116 | 11 | 3 |
+| Setelah `reasoner_lokal.py` dijalankan ulang | 46 | 123 | 15 | 4 |
 
-```turtle
-ex:DosenA ex:mengajar ex:Algoritma .
-```
-
-Reasoner dapat menyimpulkan bahwa:
-
-```turtle
-ex:DosenA rdf:type ex:Dosen .
-ex:Algoritma rdf:type ex:MataKuliah .
-```
-
-Dengan demikian, penggunaan domain dan range memungkinkan Reasoner menambahkan informasi tipe individu tanpa harus menuliskannya secara langsung pada graf awal.
-
-### Jika Menambahkan Dosis Baru
-
-Jika menambahkan dosis atau data baru ke dalam graf, Reasoner perlu dijalankan kembali agar informasi tersebut ikut diproses dalam inferensi. Hasil penutupan sebelumnya belum tentu mencakup triple baru. Setelah proses inferensi selesai, hasil closure perlu diperbarui agar tetap sesuai dengan kondisi graf terbaru.
-
-> Catatan: Jika istilah pada soal sebenarnya adalah *triple baru*, bukan *dosis baru*, bagian ini dapat disesuaikan menjadi penjelasan tentang penambahan triple baru ke graf.
+Empat turunan baru: `ex:rina a ex:Lecturer` (rdfs2, dari domain), `ex:rina a ex:Pegawai` dan `ex:rina a foaf:Person` (rdfs9), serta `ex:jaringan_komputer a ex:MataKuliah` (rdfs3, dari range). Selama closure belum dihitung ulang, Rina tidak terhitung sebagai orang. Closure tidak memperbarui dirinya sendiri, sama seperti kasus Rina pada materi Pertemuan 12.
 
 ## Langkah 4 – Wikidata
 
@@ -175,13 +189,34 @@ Namun, apabila data menggunakan aksioma OWL seperti `owl:equivalentClass`, `owl:
 
 Saya juga dapat membandingkan hasil inferensi dari kedua profil untuk mengetahui apakah terdapat informasi yang tidak berhasil disimpulkan oleh profil RDFS.
 
-### 3. Kapan Anda memilih menulis jalur seperti `wdt:P279*` di query, dan kapan memilih menjalankan Reasoner lalu menyimpan Closure?
+### 3. Kapan Anda memilih menulis jalur seperti `wdt:P279*` di query, dan kapan memilih menjalankan reasoner lalu menyimpan closure?
 
-Saya memilih menggunakan jalur `wdt:P279*` ketika hanya membutuhkan pencarian hubungan hierarki kelas secara langsung dalam query SPARQL, terutama ketika bekerja dengan Wikidata.
+Untuk hierarki kelas, kedua cara memberi jawaban yang sama: jalur `wdt:P31/wdt:P279*` mengerjakan rdfs9 dan rdfs11 di dalam query. Bedanya ada pada **kapan** penalaran dikerjakan dan **siapa** yang menanggung biayanya. Jalur di query adalah penalaran saat query (*query-time*): dihitung setiap kali ditanya dan tidak disimpan. Reasoner plus closure adalah *forward chaining*: dihitung sekali, disimpan, lalu dipakai banyak query.
 
-Sementara itu, saya memilih menjalankan Reasoner dan menyimpan *Closure* ketika membutuhkan hasil inferensi yang dapat digunakan berulang kali oleh berbagai query atau aplikasi.
+**Saya menulis jalur di query bila:**
 
-Penggunaan `wdt:P279*` lebih praktis untuk kebutuhan pencarian tertentu, sedangkan Reasoner dan Closure lebih sesuai ketika membutuhkan kumpulan fakta hasil inferensi yang tersimpan dan dapat digunakan kembali.
+1. **Datanya bukan milik saya dan tidak bisa dimaterialisasi.** WDQS tidak menalar hierarki kelas: Q8 hanya menemukan 877 universitas, sedangkan Q9 dengan jalur menemukan 1343 (Langkah 4). Saya tidak mungkin menjalankan `owlrl` atas seluruh Wikidata atau menulis closure ke sana, jadi jalur adalah satu-satunya pilihan.
+2. **Yang dibutuhkan hanya satu pola**, yaitu rantai subkelas untuk satu pertanyaan tertentu, bukan seluruh aturan RDFS.
+3. **Data sering berubah dan jawaban harus selalu mutakhir.** Jalur ditelusuri saat ditanya, sehingga tidak pernah basi, seperti contoh Starry Night di materi.
+
+**Saya menjalankan reasoner lalu menyimpan closure bila:**
+
+1. **Grafnya milik sendiri dan ukurannya terkendali.** Graf kampus hanya 45 triple asserted dan 116 triple closure, selesai dalam sekejap.
+2. **Aturan yang dibutuhkan lebih dari subkelas.** `ex:kecerdasan_buatan a ex:MataKuliah` di Langkah 3 berasal dari range (rdfs3), bukan dari hierarki. Untuk mendapatkannya lewat query, setiap query harus ditulis ulang, misalnya `{ ?x a ex:MataKuliah } UNION { ?d ex:mengajar ?x }`. Hal yang sama berlaku untuk domain, subPropertyOf, dan, di OWL RL, `inverseOf`, `TransitiveProperty`, serta `sameAs`. Satu aturan yang terlupa di satu query berarti jawaban yang kurang, tanpa pesan apa pun. Query Pertemuan 11 yang hanya memakai `rdfs:subClassOf+` melewatkan 5 dari 11 turunan bermakna.
+3. **Banyak query atau aplikasi memakai fakta yang sama.** Setelah closure disimpan, query sesederhana `?x a foaf:Person` langsung benar (0 baris di asserted, 3 di closure), bahkan oleh orang atau program yang tidak paham property path. Ini juga yang dibutuhkan saat memilih subgraf untuk LLM di Pertemuan 13.
+4. **Butuh pemeriksaan konsistensi.** Pelanggaran `owl:disjointWith` hanya terlihat bila reasoner menurunkan tipe lalu menemukan bentrok (Langkah 5). Jalur di query tidak pernah melaporkan kesalahan pemodelan.
+
+| Kriteria | Jalur `wdt:P279*` di query | Reasoner + closure tersimpan |
+|---|---|---|
+| Kapan dihitung | Setiap kali query dijalankan | Sekali, sebelum query |
+| Cocok untuk data | Milik orang lain, sangat besar (Wikidata) | Milik sendiri, ukuran terkendali (graf kampus) |
+| Aturan yang tercakup | Hanya yang ditulis di query | Semua aturan profil (RDFS / OWL RL) |
+| Kesegaran | Selalu mutakhir | Basi sampai dijalankan ulang |
+| Pemeriksaan konsistensi | Tidak ada | Ada (pesan `ErrorMessage` di OWL RL) |
+
+Bila memilih closure, syaratnya dua: closure disimpan **terpisah** dari asserted (`kampus_usu_inferred.ttl`), dan dibuat ulang oleh skrip setiap kali asserted berubah. Uji dosen baru di Langkah 3 menunjukkan alasannya: closure lama tetap menghitung 3 orang sampai program dijalankan ulang. Bila keduanya dicampur seperti v4, turunan basi tidak bisa lagi dipisahkan dan dibuang.
+
+Jadi, untuk Wikidata saya menulis jalur di query, sedangkan untuk graf kampus saya menjalankan reasoner dan menyimpan closure terpisah. Bila suatu saat graf kampus menjadi sangat besar dan sering berubah, keduanya bisa digabung: taksonomi yang jarang berubah dimaterialisasi, sedangkan bagian yang cepat berubah ditelusuri dengan jalur saat query.
 
 ## Kesimpulan
 
